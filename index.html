@@ -19,6 +19,8 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .big{background:var(--hot);color:#fff;font-weight:900;font-size:26px;min-height:66px;width:100%;border-radius:22px}
 .hide{display:none!important}
 .coin{display:inline-block;width:.95em;height:.95em;border-radius:50%;background:var(--sun);border:.16em solid #b36b00;vertical-align:-.1em}
+.ad{background:#2f9e44;color:#fff}
+.ad::before{content:"";display:inline-block;border-left:.62em solid #fff;border-top:.4em solid transparent;border-bottom:.4em solid transparent;margin-right:.45em;vertical-align:-.04em}
 .out{color:#fff;-webkit-text-stroke:9px var(--ink);paint-order:stroke fill;font-weight:900}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -86,12 +88,12 @@ h2{margin:0;font-weight:900;font-size:30px;line-height:1.1}
 <section id="win" class="screen hide"><div class="card">
   <h2 id="winT"></h2><div id="stars"></div><div id="earn"></div>
   <div id="wheel"></div>
-  <div class="foot"><button id="take" class="big"></button></div>
+  <div class="foot"><button id="take" class="big"></button><button id="dbl" class="ad hide"></button><button id="next" class="big hide"></button></div>
 </div></section>
 <section id="over" class="screen hide"><div class="card">
   <h2 id="overT"></h2><p id="phrase"></p>
   <div id="far"><i></i></div><p id="farT" style="font-weight:700"></p>
-  <div class="foot"><button id="revive" style="background:var(--sun)"></button><button id="again" class="big"></button><button id="share"></button></div>
+  <div class="foot"><button id="revAd" class="ad"></button><button id="revive" style="background:var(--sun)"></button><button id="again" class="big"></button><button id="share"></button></div>
 </div></section>
 
 <style>
@@ -117,21 +119,25 @@ h2{margin:0;font-weight:900;font-size:30px;line-height:1.1}
 #cards button.r{background:#bfe3ff}#cards button.e{background:var(--sun)}
 #cards canvas{width:54px;height:54px}
 </style>
-<section id="all" class="screen hide"><div class="card tall"><h2 id="allT"></h2><div id="upl" class="list"></div><button id="allX"></button></div></section>
+<section id="all" class="screen hide"><div class="card tall"><h2 id="allT"></h2><button id="coinAd" class="ad"></button><div id="upl" class="list"></div><button id="allX"></button></div></section>
 <section id="map" class="screen hide"><div class="card tall"><h2 id="mapT"></h2><div id="lvls" class="list" style="display:block"></div><button id="mapX"></button></div></section>
-<section id="pick" class="screen hide"><div class="card"><h2 id="pickT"></h2><div id="cards"></div></div></section>
+<section id="pick" class="screen hide"><div class="card"><h2 id="pickT"></h2><div id="cards"></div><button id="allAd" class="ad" style="width:100%;margin-top:12px"></button></div></section>
 <section id="shop" class="screen hide"><div class="card"><h2 id="shopT"></h2><div id="grid"></div><button id="close" style="width:100%"></button></div></section>
 <div id="toast" class="out" role="status"></div>
 </div>
 
 <script>
 /* ===== НАЛАШТУВАННЯ ===== */
-const ADSGRAM_BLOCK = '';   // ID рекламного блоку AdsGram. Порожньо = без реклами
+const AD_REWARD = '69575';       // AdsGram, блок Reward: реклама за нагороду. Порожньо = вимкнено
+const AD_BREAK = 'int-69576';    // AdsGram, блок Interstitial: реклама між рівнями. Порожньо = вимкнено
+const AD_TEST = false;           // true = тестова реклама. Для гравців має бути false
+const AD_COINS_DAY = 6;          // скільки разів на день можна взяти монети за рекламу
+const AD_EVERY = 3, AD_MIN_SEC = 180;  // реклама між рівнями: раз на 3 гри і не частіше ніж раз на 3 хвилини
 const GAME_LINK = 'https://t.me/kuryacha_armiya_bot?startapp';       // посилання на гру, напр. https://t.me/твій_бот
 
 /* ===== Telegram і збереження ===== */
 let tg = null;
-let S = {rev:0,lvl:1,coins:0,up:[0,0,0,0],st:'',coop:0,skin:0,own:[0],snd:1,lang:'',giftDay:'',streak:0,plays:0,fail:0};
+let S = {rev:0,lvl:1,coins:0,up:[0,0,0,0],st:'',coop:0,skin:0,own:[0],snd:1,lang:'',giftDay:'',streak:0,adDay:'',adN:0,plays:0,fail:0};
 try { S = Object.assign(S, JSON.parse(localStorage.getItem('kury')||'{}')); } catch(e){}
 function fix(){ while(S.up.length<16) S.up.push(0); }
 fix();
@@ -140,6 +146,7 @@ function initTg(){
   const w=window.Telegram&&window.Telegram.WebApp; if(!w||!w.initData) return; tg=w;
   try{ tg.ready(); tg.expand(); }catch(e){}
   try{ if(tg.isVersionAtLeast('7.7')) tg.disableVerticalSwipes(); }catch(e){}
+  initAds();
   const u=tg.initDataUnsafe&&tg.initDataUnsafe.user; if(u&&!S.lang){ lang=pickLang(u.language_code); texts(); }
   try{ if(tg.isVersionAtLeast('6.9')) tg.CloudStorage.getItem('kury',(e,v)=>{ if(e||!v) return; const o=JSON.parse(v); if((o.rev||0)>S.rev){ Object.assign(S,o); fix(); cur=S.lvl; if(S.lang) lang=S.lang; if(G.mode==='menu') reset('menu'); sprites(); texts(); } }); }catch(e){}
 }
@@ -148,7 +155,7 @@ function haptic(k){ try{ if(tg) k==='bad'?tg.HapticFeedback.notificationOccurred
 
 /* ===== Тексти ===== */
 const L = {
-uk:{all:'Прокачка',map:'Карта',pick:'Обери підсилення',max:'Макс.',lock:n=>'Рівень '+n,news:n=>'Нова прокачка: '+n,coop:n=>'Курник приніс +'+n,life:'Друге життя!',shd:'Щит урятував!',big:'ГОЛОВНИЙ БОС!',rage:'Бос розлютився!',air:'Каструлі з неба!',
+uk:{dbl:n=>`Ще +${n} за рекламу`,next:'Далі',all3:'Усі три за рекламу',coinAd:(n,k)=>`+${n} за рекламу (ще ${k})`,noAd:'Реклами зараз немає, спробуй пізніше',toEnd:'Додивись до кінця, щоб отримати нагороду',all:'Прокачка',map:'Карта',pick:'Обери підсилення',max:'Макс.',lock:n=>'Рівень '+n,news:n=>'Нова прокачка: '+n,coop:n=>'Курник приніс +'+n,life:'Друге життя!',shd:'Щит урятував!',big:'ГОЛОВНИЙ БОС!',rage:'Бос розлютився!',air:'Каструлі з неба!',
  un:['Кури','Сила','Темп','Монети','Крит','Ворота','Броня','Гусак-боєць','Гроза босів','Магніт','Щит','Курник','Стартова зброя','Пробиття','Удача','Друге життя'],
  ud:['Більше курей на старті','Яйця б’ють сильніше','Кури стріляють частіше','Більше монет за все','Шанс потрійного удару','Ворота швидше ростуть від яєць','Менше втрат від ворогів','Біжить поруч і сам стріляє','Більше шкоди босам','Монети тягнуться до армії','Блокує удари в кожному забігу','Дає монети, поки тебе нема','Шанс почати зі зброєю','Шанс, що яйце пролетить далі','Кращі підсилення на вибір','Частина армії повертається'],
  cd:{dmg:'Сила +35%',rate:'Темп +25%',army:'Армія +30%',gate:'Ворота ростуть удвічі швидше',coin:'Монети ×1,5',shield:'Щит на два удари',spread:'Потрійні яйця',bomb:'Яйця-бомби з вибухом',fast:'Скажені кури',ice:'Крижані яйця сповільнюють',zap:'Блискавка б’є всіх',home:'Яйця самі летять у ціль',pierce:'Яйця пробивають наскрізь',giant:'Гігантське яйце',vamp:'Лиси стають курчатами',boss:'Подвійна шкода босам',armor:'Втрати менші на 40%',clone:'Армія ×2'},
@@ -158,7 +165,7 @@ uk:{all:'Прокачка',map:'Карта',pick:'Обери підсиленн�
  w:{spread:'Потрійні яйця!',bomb:'Яйця-бомби!',fast:'Скажені кури!'},win:'Перемога!',over:'Кури розбіглись',far:n=>`Пройдено ${n}%`,rev:c=>'Продовжити за '+c,revAd:'Продовжити за рекламу',poor:n=>'Бракує монет: '+n,copied:'Скопійовано — надішли другу',
  day:(n,c)=>`День ${n}: +${c}`,sh:n=>`Моя куряча армія дійшла до ${n} рівня. Наздоганяй!`,dodge:'Тікай від червоного!',
  ph:['Лис каже, що це був перекус.','Хтось згадав про бульйон.','Половина армії пішла клювати зерно.','Кури вимагають реваншу.','План був добрий. Кури — не дуже.']},
-ru:{all:'Прокачка',map:'Карта',pick:'Выбери усиление',max:'Макс.',lock:n=>'Уровень '+n,news:n=>'Новая прокачка: '+n,coop:n=>'Курятник принёс +'+n,life:'Вторая жизнь!',shd:'Щит спас!',big:'ГЛАВНЫЙ БОСС!',rage:'Босс разозлился!',air:'Кастрюли с неба!',
+ru:{dbl:n=>`Ещё +${n} за рекламу`,next:'Дальше',all3:'Все три за рекламу',coinAd:(n,k)=>`+${n} за рекламу (ещё ${k})`,noAd:'Рекламы сейчас нет, попробуй позже',toEnd:'Досмотри до конца, чтобы получить награду',all:'Прокачка',map:'Карта',pick:'Выбери усиление',max:'Макс.',lock:n=>'Уровень '+n,news:n=>'Новая прокачка: '+n,coop:n=>'Курятник принёс +'+n,life:'Вторая жизнь!',shd:'Щит спас!',big:'ГЛАВНЫЙ БОСС!',rage:'Босс разозлился!',air:'Кастрюли с неба!',
  un:['Куры','Сила','Темп','Монеты','Крит','Ворота','Броня','Гусь-боец','Гроза боссов','Магнит','Щит','Курятник','Стартовое оружие','Пробитие','Удача','Вторая жизнь'],
  ud:['Больше кур на старте','Яйца бьют сильнее','Куры стреляют чаще','Больше монет за всё','Шанс тройного удара','Ворота быстрее растут от яиц','Меньше потерь от врагов','Бежит рядом и сам стреляет','Больше урона боссам','Монеты тянутся к армии','Блокирует удары в каждом забеге','Даёт монеты, пока тебя нет','Шанс начать с оружием','Шанс, что яйцо полетит дальше','Лучшие усиления на выбор','Часть армии возвращается'],
  cd:{dmg:'Сила +35%',rate:'Темп +25%',army:'Армия +30%',gate:'Ворота растут вдвое быстрее',coin:'Монеты ×1,5',shield:'Щит на два удара',spread:'Тройные яйца',bomb:'Яйца-бомбы со взрывом',fast:'Бешеные куры',ice:'Ледяные яйца замедляют',zap:'Молния бьёт всех',home:'Яйца сами летят в цель',pierce:'Яйца пробивают насквозь',giant:'Гигантское яйцо',vamp:'Лисы становятся цыплятами',boss:'Двойной урон боссам',armor:'Потери меньше на 40%',clone:'Армия ×2'},
@@ -168,7 +175,7 @@ ru:{all:'Прокачка',map:'Карта',pick:'Выбери усиление'
  w:{spread:'Тройные яйца!',bomb:'Яйца-бомбы!',fast:'Бешеные куры!'},win:'Победа!',over:'Куры разбежались',far:n=>`Пройдено ${n}%`,rev:c=>'Продолжить за '+c,revAd:'Продолжить за рекламу',poor:n=>'Не хватает монет: '+n,copied:'Скопировано — отправь другу',
  day:(n,c)=>`День ${n}: +${c}`,sh:n=>`Моя куриная армия дошла до ${n} уровня. Догоняй!`,dodge:'Беги от красного!',
  ph:['Лис говорит, что это был перекус.','Кто-то вспомнил про бульон.','Половина армии ушла клевать зерно.','Куры требуют реванша.','План был хорош. Куры — не очень.']},
-pl:{all:'Ulepszenia',map:'Mapa',pick:'Wybierz wzmocnienie',max:'Maks.',lock:n=>'Poziom '+n,news:n=>'Nowe ulepszenie: '+n,coop:n=>'Kurnik przyniósł +'+n,life:'Drugie życie!',shd:'Tarcza uratowała!',big:'GŁÓWNY BOSS!',rage:'Boss się wściekł!',air:'Garnki z nieba!',
+pl:{dbl:n=>`Jeszcze +${n} za reklamę`,next:'Dalej',all3:'Wszystkie trzy za reklamę',coinAd:(n,k)=>`+${n} za reklamę (jeszcze ${k})`,noAd:'Brak reklam, spróbuj później',toEnd:'Obejrzyj do końca, aby dostać nagrodę',all:'Ulepszenia',map:'Mapa',pick:'Wybierz wzmocnienie',max:'Maks.',lock:n=>'Poziom '+n,news:n=>'Nowe ulepszenie: '+n,coop:n=>'Kurnik przyniósł +'+n,life:'Drugie życie!',shd:'Tarcza uratowała!',big:'GŁÓWNY BOSS!',rage:'Boss się wściekł!',air:'Garnki z nieba!',
  un:['Kury','Siła','Tempo','Monety','Kryt','Bramki','Pancerz','Gęś bojowa','Postrach bossów','Magnes','Tarcza','Kurnik','Broń na start','Przebicie','Szczęście','Drugie życie'],
  ud:['Więcej kur na starcie','Jajka biją mocniej','Kury strzelają częściej','Więcej monet za wszystko','Szansa na potrójny cios','Bramki szybciej rosną od jajek','Mniejsze straty od wrogów','Biegnie obok i sama strzela','Większe obrażenia bossów','Monety lecą do armii','Blokuje ciosy w każdym biegu','Daje monety, gdy cię nie ma','Szansa na broń od początku','Szansa, że jajko poleci dalej','Lepsze wzmocnienia do wyboru','Część armii wraca'],
  cd:{dmg:'Siła +35%',rate:'Tempo +25%',army:'Armia +30%',gate:'Bramki rosną 2× szybciej',coin:'Monety ×1,5',shield:'Tarcza na dwa ciosy',spread:'Potrójne jajka',bomb:'Wybuchowe jajka',fast:'Wściekłe kury',ice:'Lodowe jajka spowalniają',zap:'Piorun bije wszystkich',home:'Jajka same lecą do celu',pierce:'Jajka przebijają na wylot',giant:'Gigantyczne jajko',vamp:'Lisy zmieniają się w kurczaki',boss:'Podwójne obrażenia bossów',armor:'Straty mniejsze o 40%',clone:'Armia ×2'},
@@ -178,7 +185,7 @@ pl:{all:'Ulepszenia',map:'Mapa',pick:'Wybierz wzmocnienie',max:'Maks.',lock:n=>'
  w:{spread:'Potrójne jajka!',bomb:'Jajka-bomby!',fast:'Wściekłe kury!'},win:'Zwycięstwo!',over:'Kury uciekły',far:n=>`Pokonano ${n}% trasy`,rev:c=>'Graj dalej za '+c,revAd:'Graj dalej za reklamę',poor:n=>'Brakuje monet: '+n,copied:'Skopiowano — wyślij znajomemu',
  day:(n,c)=>`Dzień ${n}: +${c}`,sh:n=>`Moja kurza armia doszła do poziomu ${n}. Goń mnie!`,dodge:'Uciekaj z czerwonego!',
  ph:['Lis mówi, że to była przekąska.','Ktoś wspomniał o rosole.','Pół armii poszło dziobać ziarno.','Kury żądają rewanżu.','Plan był dobry. Kury mniej.']},
-en:{all:'Upgrades',map:'Map',pick:'Pick a power-up',max:'Max',lock:n=>'Level '+n,news:n=>'New upgrade: '+n,coop:n=>'The coop earned +'+n,life:'Second life!',shd:'Shield saved you!',big:'MAIN BOSS!',rage:'The boss is furious!',air:'Pots from the sky!',
+en:{dbl:n=>`+${n} more for an ad`,next:'Next',all3:'All three for an ad',coinAd:(n,k)=>`+${n} for an ad (${k} left)`,noAd:'No ads right now, try later',toEnd:'Watch to the end to get the reward',all:'Upgrades',map:'Map',pick:'Pick a power-up',max:'Max',lock:n=>'Level '+n,news:n=>'New upgrade: '+n,coop:n=>'The coop earned +'+n,life:'Second life!',shd:'Shield saved you!',big:'MAIN BOSS!',rage:'The boss is furious!',air:'Pots from the sky!',
  un:['Hens','Power','Speed','Coins','Crit','Gates','Armour','Battle goose','Boss slayer','Magnet','Shield','Coop','Starting weapon','Pierce','Luck','Second life'],
  ud:['More hens at the start','Eggs hit harder','Hens shoot faster','More coins for everything','Chance of a triple hit','Gates grow faster from eggs','Fewer losses to enemies','Runs beside you and shoots','More damage to bosses','Coins fly to the army','Blocks hits in every run','Earns coins while you are away','Chance to start armed','Chance an egg flies on','Better power-ups to pick','Part of the army returns'],
  cd:{dmg:'Power +35%',rate:'Speed +25%',army:'Army +30%',gate:'Gates grow twice as fast',coin:'Coins ×1.5',shield:'Shield for two hits',spread:'Triple eggs',bomb:'Exploding eggs',fast:'Furious hens',ice:'Ice eggs slow enemies',zap:'Lightning hits everyone',home:'Eggs home in on targets',pierce:'Eggs go right through',giant:'Giant egg',vamp:'Foxes turn into chicks',boss:'Double damage to bosses',armor:'Losses cut by 40%',clone:'Army ×2'},
@@ -363,7 +370,7 @@ const HARD=l=>(l<5?[1,1.25,1.5,1.65][l-1]:1+.15*l)*1.12*LATE(l);
 const G={mode:'menu',t:0,D:0,x:0,tx:0,n:5,py:.5,obj:[],eggs:[],parts:[],pops:[],men:[],shake:0};
 function reset(mode){
   const l=cur, v=gen(l), U=S.up;
-  Object.assign(G,{mode,lvl:l,D:0,x:0,tx:0,n:mode==='menu'?24+U[0]*2:startN(U[0]),obj:mode==='menu'?[]:v.obj,end:v.end,bd:v.boss,boss:null,eggs:[],parts:[],pops:[],men:[],zns:[],bolts:[],w:{},m:{dmg:1,rate:1,gate:1,coin:1,boss:1,arm:1},sh:U[10],life:U[15]>0?1:0,fire:0,gf:0,zf:0,bf:0,got:0,peak:0,tier:0,rvd:0,shake:0,moved:0,flash:0,cd:0,tip:0,stars:0});
+  Object.assign(G,{mode,lvl:l,D:0,x:0,tx:0,n:mode==='menu'?24+U[0]*2:startN(U[0]),obj:mode==='menu'?[]:v.obj,end:v.end,bd:v.boss,boss:null,eggs:[],parts:[],pops:[],men:[],zns:[],bolts:[],w:{},m:{dmg:1,rate:1,gate:1,coin:1,boss:1,arm:1},sh:U[10],life:U[15]>0?1:0,fire:0,gf:0,zf:0,bf:0,got:0,peak:0,tier:0,rvd:0,all3:0,shake:0,moved:0,flash:0,cd:0,tip:0,stars:0});
   G.pow=powOf(U[1],U[2])/powOf(nomU(l),nomU(l)); G.th=TH[world(l)%10]; G.peak=G.n; G.tier=tierOf(G.n); army(); if(mode==='menu') G.py=.5;
   if(mode==='run'&&Math.random()<U[12]*.08) G.w[['spread','bomb','fast','ice','zap','home'][Math.random()*6|0]]=1;
   document.body.style.background=G.th.g[0];
@@ -533,18 +540,30 @@ function take(k){ if(G.mode!=='pick') return; G.mode='run'; const m=G.m; if(k===
 /* ===== Екрани ===== */
 let tt=0; function toast(s){ const e=$('toast'); e.style.top=G.mode==='menu'?'200px':''; e.textContent=s; e.classList.add('on'); clearTimeout(tt); tt=setTimeout(()=>e.classList.remove('on'),1500); }
 function show(id){ if(id==='all'||id==='map'||id==='shop'||id==='pick') $('toast').classList.remove('on'); for(const s of ['menu','win','over','shop','all','map','pick']) $(s).classList.toggle('hide',s!==id); $('prog').classList.toggle('hide',id!==''); $('lang').classList.toggle('hide',id===''); texts(); }
-const canAd=()=>!!(ADSGRAM_BLOCK&&window.Adsgram), ymd=d=>[d.getFullYear(),d.getMonth()+1,d.getDate()].join('-'), revCost=()=>30+10*G.lvl;
+/* ===== Реклама AdsGram ===== */
+let adCtl=null, brkCtl=null, adBusy=false, lastAd=Date.now(), games=0;
+function initAds(){ if(!AD_REWARD&&!AD_BREAK) return; addScript('https://sad.adsgram.ai/js/sad.min.js',()=>{ const mk=id=>{ try{ return window.Adsgram.init({blockId:id,debug:AD_TEST}); }catch(e){ return null; } }; if(AD_REWARD) adCtl=mk(AD_REWARD); if(AD_BREAK) brkCtl=mk(AD_BREAK); texts(); }); }
+async function runAd(ctl){ if(!ctl||adBusy) return {done:false,busy:true}; adBusy=true; try{ if(ac) ac.suspend(); }catch(e){}
+  let q; try{ q=await Promise.race([ctl.show(),new Promise(k=>setTimeout(()=>k({done:false,error:true}),150000))]); q={done:!q||q.done!==false,error:!!(q&&q.error)}; }catch(e){ q={done:false,error:!e||e.error!==false}; }
+  adBusy=false; if(q.done) lastAd=Date.now(); wake(); return q; }
+// нагорода лише тоді, коли рекламу додивились до кінця
+async function rewardAd(fn){ if(adBusy) return; const q=await runAd(adCtl); if(q.done) fn(); else if(!q.busy) toast(q.error?T().noAd:T().toEnd); }
+// реклама в паузі між рівнями
+async function breakAd(){ games++; if(!brkCtl||S.lvl<4||games<AD_EVERY||Date.now()-lastAd<AD_MIN_SEC*1000) return; games=0; await runAd(brkCtl); lastAd=Date.now(); }
+const adLeft=()=>S.adDay===ymd(new Date())?Math.max(0,AD_COINS_DAY-S.adN):AD_COINS_DAY, adSum=()=>50+15*S.lvl, canCoin=()=>canAd()&&adLeft()>0;
+function coinAd(){ if(!canCoin()) return; rewardAd(()=>{ const d=ymd(new Date()), n=adSum(); if(S.adDay!==d){ S.adDay=d; S.adN=0; } S.adN++; S.coins+=n; save(); texts(); toast('+'+n); [523,784,1047].forEach((f,i)=>beep(f,.15,'square',.05,0,i*.08)); haptic('win'); }); }
+const canAd=()=>!!adCtl, ymd=d=>[d.getFullYear(),d.getMonth()+1,d.getDate()].join('-'), revCost=()=>30+10*G.lvl;
 const WH=[1,2,3,5,3,2,1], WC=['#8a5a3c','#1f8fff','#2f9e44','#f0372b','#2f9e44','#1f8fff','#8a5a3c']; let wh={on:0,p:0},phk=0;
-function winCard(){ G.mode='card'; wh={on:1,p:0}; $('wheel').innerHTML=WH.map((v,i)=>`<span style="background:${WC[i]}">×${v}</span>`).join('')+'<i></i>'; $('stars').innerHTML=[1,2,3].map(i=>i<=G.stars?'<b>★</b>':'★').join(''); show('win'); if(G.news) setTimeout(()=>toast(T().news(T().un[G.news])),500); }
+function winCard(){ G.mode='card'; wh={on:1,p:0}; $('wheel').innerHTML=WH.map((v,i)=>`<span style="background:${WC[i]}">×${v}</span>`).join('')+'<i></i>'; $('stars').innerHTML=[1,2,3].map(i=>i<=G.stars?'<b>★</b>':'★').join(''); $('take').classList.remove('hide'); $('dbl').classList.add('hide'); $('next').classList.add('hide'); show('win'); if(G.news) setTimeout(()=>toast(T().news(T().un[G.news])),500); }
 function overCard(){ G.mode='card'; phk=Math.random()*5|0; $('far').firstChild.style.width=far()+'%'; show('over'); }
 const far=()=>G.boss?Math.round(80+20*(1-G.boss.hp/G.boss.mx)):Math.round(80*G.D/(G.end-560));
 function bank(m){ S.coins+=Math.round(G.got*m); G.got=0; save(); }
 function texts(){
-  const t=T(); document.documentElement.lang=lang; document.title=t.title.replace('\n',' '); $('title').textContent=t.title; $('play').textContent=t.play(cur); $('allBtn').textContent=$('allT').textContent=t.all; $('mapBtn').textContent=$('mapT').textContent=t.map; $('allX').textContent=$('mapX').textContent=t.close; $('pickT').textContent=t.pick; $('allBtn').classList.toggle('hot',S.up.some((u,i)=>i>3&&can(i))); $('shopBtn').textContent=$('shopT').textContent=t.skins; $('close').textContent=t.close; $('take').textContent=t.take; $('again').textContent=t.again; $('share').textContent=t.share;
-  const g=S.giftDay!==ymd(new Date()); $('gift').textContent=g?t.gift:t.gifted; $('gift').classList.toggle('hot',g); $('coins').textContent=fmt(S.coins+(G.got||0)); $('lang').textContent={uk:'UA',ru:'RU',pl:'PL',en:'EN'}[lang];
+  const t=T(); document.documentElement.lang=lang; document.title=t.title.replace('\n',' '); $('title').textContent=t.title; $('play').textContent=t.play(cur); $('allBtn').textContent=$('allT').textContent=t.all; $('mapBtn').textContent=$('mapT').textContent=t.map; $('allX').textContent=$('mapX').textContent=t.close; $('revAd').textContent=t.revAd; $('revAd').classList.toggle('hide',G.rvd||!canAd()); $('allAd').textContent=t.all3; $('allAd').classList.toggle('hide',!canAd()||!!G.all3); $('next').textContent=t.next; $('coinAd').textContent=t.coinAd(adSum(),adLeft()); $('coinAd').classList.toggle('hide',!canCoin()); $('pickT').textContent=t.pick; $('allBtn').classList.toggle('hot',S.up.some((u,i)=>i>3&&can(i))); $('shopBtn').textContent=$('shopT').textContent=t.skins; $('close').textContent=t.close; $('take').textContent=t.take; $('again').textContent=t.again; $('share').textContent=t.share;
+  const g=S.giftDay!==ymd(new Date()); const ga=!g&&canCoin(); $('gift').textContent=g?t.gift:ga?'+'+adSum():t.gifted; $('gift').classList.toggle('hot',g); $('gift').classList.toggle('ad',ga); $('coins').textContent=fmt(S.coins+(G.got||0)); $('lang').textContent={uk:'UA',ru:'RU',pl:'PL',en:'EN'}[lang];
   $('snd').innerHTML=`<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="display:block"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/>${S.snd?'<path d="M17 9q2 3 0 6M20 6.500q4 5.500 0 11"/>':'<path d="M17 9l5 6M22 9l-5 6"/>'}</svg>`;
   $('winT').textContent=t.win; $('earn').innerHTML='+'+fmt(G.got||0)+' <i class="coin"></i>'; $('overT').textContent=t.over; $('phrase').textContent=t.ph[phk]; $('farT').textContent=G.end?t.far(far()):'';
-  const r=$('revive'), ok=!G.rvd&&(canAd()||S.coins+(G.got||0)>=revCost()); r.classList.toggle('hide',!ok); if(canAd()) r.textContent=t.revAd; else r.innerHTML=t.rev(revCost?G.lvl?revCost():0:0)+' <i class="coin"></i>';
+  const r=$('revive'), ok=!G.rvd&&S.coins+(G.got||0)>=revCost(); r.classList.toggle('hide',!ok); r.innerHTML=t.rev(revCost?G.lvl?revCost():0:0)+' <i class="coin"></i>';
   ups(); if(!$('shop').classList.contains('hide')) shop(); if(!$('all').classList.contains('hide')) upl(); if(!$('map').classList.contains('hide')) lmap(); }
 const can=i=>S.lvl>=OPEN[i]&&S.up[i]<CAP[i]&&S.coins>=COST(i);
 function into(cn,n,x,y,fn){ const m=c; c=cn.getContext('2d'); c.save(); c.scale(n,n); c.translate(x,y); fn(); c.restore(); c=m; }
@@ -557,16 +576,21 @@ function shop(){ $('grid').innerHTML=SK.map((s,i)=>`<button data-i="${i}" class=
 <script>
 /* ===== Кнопки ===== */
 const click=(id,fn)=>$(id).addEventListener('click',e=>{ e.stopPropagation(); wake(); beep(520,.06,'square',.04,700); fn(e); });
-click('play',start); click('again',()=>{ bank(1); reset('menu'); show('menu'); });
-click('take',()=>{ if(!wh.on) return; wh.on=0; const m=WH[clamp(Math.floor(wh.p*7),0,6)], sum=Math.round(G.got*m); $('earn').innerHTML=`×${m} = ${fmt(sum)} <i class="coin"></i>`; [659,784,988,1319].slice(0,m>1?4:1).forEach((f,i)=>beep(f,.15,'square',.05,0,i*.07)); haptic('heavy'); bank(m); setTimeout(()=>{ reset('menu'); show('menu'); },1100); });
+click('play',start); const toMenu=()=>{ reset('menu'); show('menu'); breakAd(); };
+click('again',()=>{ if(adBusy) return; bank(1); toMenu(); });
+click('next',()=>{ if(!adBusy) toMenu(); }); click('coinAd',coinAd);
+let won5=0; click('dbl',()=>rewardAd(()=>{ S.coins+=won5; save(); toast('+'+fmt(won5)); [659,784,988,1319].forEach((f,i)=>beep(f,.15,'square',.05,0,i*.07)); haptic('win'); toMenu(); }));
+click('revAd',()=>rewardAd(()=>{ if(!$('over').classList.contains('hide')) revive(); }));
+click('allAd',()=>rewardAd(()=>{ if(G.mode!=='pick') return; G.all3=1; const d=deal.slice(); d.forEach((k,i)=>{ G.mode='pick'; take(k); }); toast('×3!'); }));
+click('take',()=>{ if(!wh.on) return; wh.on=0; const m=WH[clamp(Math.floor(wh.p*7),0,6)], sum=Math.round(G.got*m); $('earn').innerHTML=`×${m} = ${fmt(sum)} <i class="coin"></i>`; [659,784,988,1319].slice(0,m>1?4:1).forEach((f,i)=>beep(f,.15,'square',.05,0,i*.07)); haptic('heavy'); bank(m); if(canAd()){ won5=sum; $('take').classList.add('hide'); $('dbl').textContent=T().dbl(fmt(sum)); $('dbl').classList.remove('hide'); $('next').classList.remove('hide'); } else setTimeout(toMenu,1100); });
 click('shopBtn',()=>{ show('shop'); }); click('close',()=>show('menu')); click('allBtn',()=>show('all')); click('allX',()=>show('menu')); click('mapX',()=>show('menu')); click('mapBtn',()=>{ show('map'); const q=$('lvls').querySelector('.cur'); if(q) $('lvls').scrollTop=q.offsetTop-$('lvls').offsetTop-120; });
 $('lvls').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b||b.disabled) return; wake(); cur=+b.dataset.l; reset('menu'); show('menu'); beep(620,.08,'square',.05,900); });
-$('cards').addEventListener('click',e=>{ const b=e.target.closest('button'); if(b) take(b.dataset.k); });
+$('cards').addEventListener('click',e=>{ const b=e.target.closest('button'); if(b&&!adBusy) take(b.dataset.k); });
 click('snd',()=>{ S.snd=S.snd?0:1; save(); texts(); });
 click('lang',()=>{ lang=S.lang=LG[(LG.indexOf(lang)+1)%4]; save(); texts(); });
 function revive(){ G.rvd=1; G.mode=G.boss?'boss':'run'; G.obj=G.obj.filter(o=>o.d-G.D>420||o.t==='m'); G.zns=[]; if(G.boss){ G.boss.at=2; G.boss.z=Math.max(G.boss.z,470); } show(''); G.n=0; setN(Math.max(10,G.peak*.6)); beep(400,.3,'sine',.2,1200); }
-click('revive',()=>{ if(canAd()) window.Adsgram.init({blockId:ADSGRAM_BLOCK}).show().then(revive).catch(()=>{}); else { bank(1); if(S.coins>=revCost()){ S.coins-=revCost(); save(); revive(); } } });
-click('gift',()=>{ const now=new Date(),d=ymd(now); if(S.giftDay===d) return toast(T().gifted); const y=new Date(now); y.setDate(y.getDate()-1); S.streak=S.giftDay===ymd(y)?S.streak+1:1; const n=Math.min(20+S.streak*20,160)+S.lvl*5; S.giftDay=d; S.coins+=n; save(); texts(); toast(T().day(S.streak,n)); [523,784,1047].forEach((f,i)=>beep(f,.15,'square',.05,0,i*.08)); haptic('win'); burst(200,H*.45,'#ffcf24',50,420); });
+click('revive',()=>{ if(adBusy) return; bank(1); if(S.coins>=revCost()){ S.coins-=revCost(); save(); revive(); } });
+click('gift',()=>{ const now=new Date(),d=ymd(now); if(S.giftDay===d) return canCoin()?coinAd():toast(T().gifted); const y=new Date(now); y.setDate(y.getDate()-1); S.streak=S.giftDay===ymd(y)?S.streak+1:1; const n=Math.min(20+S.streak*20,160)+S.lvl*5; S.giftDay=d; S.coins+=n; save(); texts(); toast(T().day(S.streak,n)); [523,784,1047].forEach((f,i)=>beep(f,.15,'square',.05,0,i*.08)); haptic('win'); burst(200,H*.45,'#ffcf24',50,420); });
 click('share',()=>{ const s=T().sh(S.lvl), link=GAME_LINK||(tg?location.href.split('#')[0]:''); if(tg) tg.openTelegramLink('https://t.me/share/url?url='+encodeURIComponent(link)+'&text='+encodeURIComponent(s)); else if(navigator.clipboard) navigator.clipboard.writeText((s+' '+link).trim()).then(()=>toast(T().copied)).catch(()=>toast(s)); else toast(s); });
 for(const id of ['ups','upl']) $(id).addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b||b.disabled) return; wake(); const i=+b.dataset.i,k=COST(i); if(S.up[i]>=CAP[i]) return; if(i===11&&!S.up[11]) S.coop=Date.now(); if(S.coins<k){ beep(160,.15,'square',.05); return toast(T().poor(k-S.coins)); } S.coins-=k; S.up[i]++; save(); beep(523+i*60,.1,'square',.05); beep(880+i*60,.2,'square',.05,0,.08); haptic('medium'); if(i===0){ G.n+=2; army(); } const p=P(G.x,0); burst(p.x,p.y-20,'#ffcf24',16,240); texts(); });
 $('grid').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; const i=+b.dataset.i,s=SK[i]; wake(); if(!S.own.includes(i)){ if(S.coins<s.p){ beep(160,.15,'square',.05); return toast(T().poor(s.p-S.coins)); } S.coins-=s.p; S.own.push(i); beep(659,.1,'square',.05); beep(1047,.25,'square',.05,0,.1); haptic('win'); } S.skin=i; save(); sprites(); texts(); });
@@ -587,7 +611,7 @@ function frame(now){ const dt=Math.min(.033,(now-pt)/1000||0); pt=now; const k=(
 size(); reset('menu'); show('menu'); coop(); requestAnimationFrame(frame);
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&G.mode==='menu') coop(); });
 if(/tgWebApp/.test(location.hash+location.search)||window.TelegramWebviewProxy||/Telegram/i.test(navigator.userAgent)) addScript('https://telegram.org/js/telegram-web-app.js',initTg);
-if(ADSGRAM_BLOCK) addScript('https://sad.adsgram.ai/js/sad.min.js',()=>texts());
+
 </script>
 </body>
 </html>
