@@ -131,7 +131,7 @@ h2{margin:0;font-weight:900;font-size:30px;line-height:1.1}
 const AD_REWARD = '69575';       // AdsGram, блок Reward: реклама за нагороду. Порожньо = вимкнено
 const AD_BREAK = 'int-69576';    // AdsGram, блок Interstitial: реклама між рівнями. Порожньо = вимкнено
 const AD_TEST = false;           // true = тестова реклама. Для гравців має бути false
-const AD_COINS_DAY = 6;          // скільки разів на день можна взяти монети за рекламу
+const AD_COINS_DAY = 5;          // скільки разів на день можна взяти монети за рекламу
 const AD_EVERY = 3, AD_MIN_SEC = 180;  // реклама між рівнями: раз на 3 гри і не частіше ніж раз на 3 хвилини
 const GAME_LINK = 'https://t.me/kuryacha_armiya_bot?startapp';       // посилання на гру, напр. https://t.me/твій_бот
 
@@ -328,10 +328,10 @@ const PROP={
 /* ===== Рівень ===== */
 function rngOf(s){ return ()=>{ s|=0; s=s+0x6D2B79F5|0; let t=Math.imul(s^s>>>15,1|s); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
 const startN=u=>5+u*2, powOf=(a,b)=>(1+.14*a)*(1+.1*b), nomU=l=>NOM(l);
-const NOM=l=>1.05*Math.pow(l-1,.93);
-const CAP=[999,999,999,999,15,25,12,40,40,10,3,20,10,10,10,5], OPEN=[1,1,1,1,3,4,5,6,8,9,10,12,14,16,18,20], BASE=[15,15,15,15,25,25,30,35,30,20,150,40,70,70,80,250];
-const COST=i=>{ const u=S.up[i]; return Math.round(BASE[i]*(1+.47*u+.073*u*u)*(CAP[i]<16?1+.35*u:1)/5)*5; };
-const UV=[u=>'+'+u*2,u=>`+${u*14}%`,u=>`+${u*10}%`,u=>`+${u*12}%`,u=>u*3+'%',u=>`+${u*12}%`,u=>`−${u*4}%`,u=>u*6+'%',u=>`+${u*8}%`,u=>`+${u*20}%`,u=>'×'+u,u=>u*15+'/h',u=>u*8+'%',u=>u*6+'%',u=>`+${u*10}%`,u=>u*8+'%'];
+const NOM=l=>.55*Math.pow(l-1,.93);
+const CAP=[999,999,999,30,15,25,12,40,40,10,3,20,10,10,10,5], OPEN=[1,1,1,1,3,4,5,6,8,9,10,12,14,16,18,20], BASE=[20,20,20,30,35,35,45,50,45,30,220,90,100,100,120,400];
+const COST=i=>{ const u=S.up[i]; return Math.round(BASE[i]*(1+.5*u+.1*u*u)*(CAP[i]<16?1+.35*u:1)/5)*5; };
+const UV=[u=>'+'+u*2,u=>`+${u*14}%`,u=>`+${u*10}%`,u=>`+${u*5}%`,u=>u*3+'%',u=>`+${u*12}%`,u=>`−${u*4}%`,u=>u*6+'%',u=>`+${u*8}%`,u=>`+${u*20}%`,u=>'×'+u,u=>u*5+'/h',u=>u*8+'%',u=>u*6+'%',u=>`+${u*10}%`,u=>u*8+'%'];
 const world=l=>Math.floor((l-1)/10);
 function gen(l){
   const r=rngOf(l*7919+13), R=(a,b)=>a+r()*(b-a), rows=11+2*Math.min(4,Math.floor(l/6)), target=30+26*l, hard=HARD(l), big=l%10===0, out=[]; let N=startN(nomU(l)), d=520, last='', bad=0, pw=1;
@@ -362,10 +362,10 @@ function gen(l){
     if(r()<.55&&i<rows-1){ const x=R(-65,65); for(let j=0;j<4;j++) out.push({t:'m',d:d+150+j*38,x}); }
   }
   out.forEach(o=>{ if(o.q) o.q0=o.q=Math.max(3,Math.round(o.q)); if(o.t==='w') o.x0=clamp(o.x,-42+o.am,42-o.am); });
-  return {obj:out,end:d+230,boss:{k:big?MAIN[world(l)%10]:MINI[(l-1)%Math.min(10,4+world(l))],big,pn:N*pw,hp:Math.round(N*1.1*pw*(5.5+Math.min(8,l*.3))*(big?1.45:1)*(1.3+.14*l)*1.15*LATE(l)),n:N}};
+  return {obj:out,end:d+230,boss:{k:big?MAIN[world(l)%10]:MINI[(l-1)%Math.min(10,4+world(l))],big,pn:N*pw,hp:Math.round(N*1.1*pw*(5.5+Math.min(8,l*.3))*(big?1.15+.012*Math.min(l,40):1)*(1.3+.015*l)*1.15*LATE(l)),n:N}};
 }
-const LATE=l=>1+Math.max(0,l-45)*.03;
-const HARD=l=>(l<5?[1,1.25,1.5,1.65][l-1]:1+.15*l)*1.12*LATE(l);
+const LATE=l=>1+Math.max(0,l-45)*.012;
+const HARD=l=>(l<5?[1,1.25,1.4,1.5][l-1]:1+.075*l)*1.12*LATE(l);
 
 const G={mode:'menu',t:0,D:0,x:0,tx:0,n:5,py:.5,obj:[],eggs:[],parts:[],pops:[],men:[],shake:0};
 function reset(mode){
@@ -387,8 +387,8 @@ function setN(n,why){ const o=G.n; G.n=Math.max(0,Math.min(99999,Math.round(n)))
   const d=G.n-o, p=P(G.x,0); if(d>0){ pop(p.x,p.y-70,'+'+fmt(d),'#8fe0ff',30); for(let i=0;i<Math.min(14,d);i++) burst(p.x+rnd(-G.r,G.r),p.y+rnd(-20,10),'#ffd93b',1,120); } else if(d<0){ pop(p.x,p.y-60,fmt(d),'#ff8a7a',28); burst(p.x,p.y,'#fff',Math.min(26,4-d),230); } G.bump=1; }
 function pop(x,y,s,f,sz){ G.pops.push({x:clamp(x,50,W-50),y,s,f,sz,l:1}); if(G.pops.length>12) G.pops.shift(); }
 function burst(x,y,col,n,v){ for(let i=0;i<n&&G.parts.length<160;i++){ const a=rnd(0,TAU),q=rnd(.3,1)*v; G.parts.push({x,y,vx:Math.cos(a)*q,vy:Math.sin(a)*q-50,c:col,r:rnd(2,5.5),l:1}); } }
-function coins(n){ n=Math.round(n); G.got+=n; $('coins').textContent=fmt(S.coins+G.got); }
-const inc=()=>(1+.12*S.up[3])*G.m.coin;
+function coins(n){ G.got+=n; $('coins').textContent=fmt(S.coins+G.got); }
+const inc=()=>(1+.05*S.up[3])*G.m.coin;
 function hurt(n){ if(G.sh>0){ G.sh--; const p=P(G.x,0); pop(p.x,p.y-60,T().shd,'#8fe0ff',24); burst(p.x,p.y,'#8fe0ff',18,240); beep(700,.2,'sine',.12,1100); haptic('medium'); return; } G.shake=calm?0:8; haptic('bad'); setN(G.n-Math.max(1,n*(1-.04*S.up[6])*G.m.arm)); }
 const grow=pn=>Math.pow(Math.max(1,(G.dps||1)/1.1/pn),ELA);
 const ELA=.97;
@@ -411,8 +411,8 @@ function bolt(x,z){ G.bolts.push({x,z,l:1}); splat(x,z); }
 function hitBoss(q){ const B=G.boss; if(!B||B.dead) return; B.hp-=q*(1+.08*S.up[8])*G.m.boss; B.h=1; if(B.big&&!B.rage&&B.hp<B.mx*.5){ B.rage=1; toast(T().rage); beep(90,.6,'sawtooth',.12,50); haptic('heavy'); } }
 function splat(x,z){ if(G.parts.length>110) return; const p=P(x,z); burst(p.x,p.y-14*p.s,Math.random()<.5?'#fff':'#ffcf24',G.w.bomb?4:2,90*p.s+30); }
 function kill(o){ o.off=1; const p=P(o.x,Math.max(0,o.d-G.D)); G.shake=Math.max(G.shake,calm?0:4);
-  if(o.t==='f'){ burst(p.x,p.y-10,FX[o.k||0][0],16,200); coins(2*inc()); if(G.w.vamp&&!o.hitU) setN(G.n+Math.max(1,o.q0*.12)); beep(300,.12,'square',.05,90); haptic('light'); }
-  if(o.t==='c'){ burst(p.x,p.y-20,'#c98a4a',18,240); haptic('medium'); beep(180,.15,'square',.06,60); if(o.w==='coin'){ const n=Math.round((6+G.lvl)*inc()); coins(n); pop(p.x,p.y-40,'+'+n,'#ffcf24',28); beep(988,.07,'square',.05); beep(1319,.16,'square',.05,0,.06); } else { G.w[o.w]=1; toast(T().cd[o.w]); beep(440,.1,'square',.05); beep(880,.25,'square',.05,0,.1); } } }
+  if(o.t==='f'){ burst(p.x,p.y-10,FX[o.k||0][0],16,200); coins(inc()); if(G.w.vamp&&!o.hitU) setN(G.n+Math.max(1,o.q0*.12)); beep(300,.12,'square',.05,90); haptic('light'); }
+  if(o.t==='c'){ burst(p.x,p.y-20,'#c98a4a',18,240); haptic('medium'); beep(180,.15,'square',.06,60); if(o.w==='coin'){ const n=Math.round((4+G.lvl*.4)*inc()); coins(n); pop(p.x,p.y-40,'+'+n,'#ffcf24',28); beep(988,.07,'square',.05); beep(1319,.16,'square',.05,0,.06); } else { G.w[o.w]=1; toast(T().cd[o.w]); beep(440,.1,'square',.05); beep(880,.25,'square',.05,0,.1); } } }
 function hitGate(o,x,f){ const s=x<0?'a':'b', g=o[s]; if(g.op!=='+') return false; const was=g.v; g.v+=Math.max(.22,o.sc*.034)*f*(G.w.fast?1.25:1)*(1+.12*S.up[5])*G.m.gate; o['f'+s]=1; if(was<0&&g.v>=0){ g.v=Math.max(1,g.v); beep(660,.15,'square',.05,990); haptic('light'); } return true; }
 
 function step(dt){
@@ -469,7 +469,7 @@ function step(dt){
   if(G.mode==='won'||G.mode==='lost'){ G.wait-=dt; if(G.mode==='won'&&Math.random()<dt*26){ burst(rnd(40,360),rnd(H*.15,H*.5),['#ffcf24','#f0372b','#1f8fff','#fff'][Math.random()*4|0],8,220); } if(G.wait<=0) G.mode==='won'?winCard():overCard(); }
 }
 function won(){ G.mode='won'; G.wait=1.5; G.obj=[]; G.eggs=[]; const p=P(G.boss.x,G.boss.z); burst(p.x,p.y-30,'#ffcf24',60,420); burst(p.x,p.y-30,'#f0372b',40,320); G.boss.dead=1; G.shake=calm?0:16; toast(T().win); [523,659,784,1047,1319].forEach((f,i)=>beep(f,.22,'square',.05,0,i*.09)); beep(100,.5,'sawtooth',.12,30); haptic('win'); const left=G.n/Math.max(1,G.peak), nw=G.lvl===S.lvl, old=+(S.st[G.lvl-1]||0); G.stars=left>.7?3:left>.35?2:1;
-  coins((30+13*G.lvl)*(G.bd.big?2:1)*(nw?1:.5)*inc()); if(G.stars>old){ coins((G.stars-old)*(8+2*G.lvl)); S.st=(S.st.padEnd(G.lvl,'0')).slice(0,G.lvl-1)+G.stars+S.st.slice(G.lvl); }
+  coins((22+5*G.lvl)*(G.bd.big?2:1)*(nw?1:.3)*inc()); if(G.stars>old){ coins((G.stars-old)*(4+G.lvl*.6)); S.st=(S.st.padEnd(G.lvl,'0')).slice(0,G.lvl-1)+G.stars+S.st.slice(G.lvl); }
   if(nw){ S.lvl++; S.fail=0; const u=OPEN.indexOf(S.lvl); G.news=u>3?u:0; } else G.news=0; cur=Math.min(S.lvl,G.lvl+1); save(); }
 function lose(){ G.mode='lost'; if(!G.rvd&&G.lvl===S.lvl) S.fail=(S.fail||0)+1; G.wait=.9; beep(400,.6,'sawtooth',.1,70); haptic('bad'); }
 
@@ -550,10 +550,10 @@ async function runAd(ctl){ if(!ctl||adBusy) return {done:false,busy:true}; adBus
 async function rewardAd(fn){ if(adBusy) return; const q=await runAd(adCtl); if(q.done) fn(); else if(!q.busy) toast(q.error?T().noAd:T().toEnd); }
 // реклама в паузі між рівнями
 async function breakAd(){ games++; if(!brkCtl||S.lvl<4||games<AD_EVERY||Date.now()-lastAd<AD_MIN_SEC*1000) return; games=0; await runAd(brkCtl); lastAd=Date.now(); }
-const adLeft=()=>S.adDay===ymd(new Date())?Math.max(0,AD_COINS_DAY-S.adN):AD_COINS_DAY, adSum=()=>50+15*S.lvl, canCoin=()=>canAd()&&adLeft()>0;
+const adLeft=()=>S.adDay===ymd(new Date())?Math.max(0,AD_COINS_DAY-S.adN):AD_COINS_DAY, adSum=()=>Math.round((25+5*S.lvl)/5)*5, canCoin=()=>canAd()&&adLeft()>0;
 function coinAd(){ if(!canCoin()) return; rewardAd(()=>{ const d=ymd(new Date()), n=adSum(); if(S.adDay!==d){ S.adDay=d; S.adN=0; } S.adN++; S.coins+=n; save(); texts(); toast('+'+n); [523,784,1047].forEach((f,i)=>beep(f,.15,'square',.05,0,i*.08)); haptic('win'); }); }
-const canAd=()=>!!adCtl, ymd=d=>[d.getFullYear(),d.getMonth()+1,d.getDate()].join('-'), revCost=()=>30+10*G.lvl;
-const WH=[1,2,3,5,3,2,1], WC=['#8a5a3c','#1f8fff','#2f9e44','#f0372b','#2f9e44','#1f8fff','#8a5a3c']; let wh={on:0,p:0},phk=0;
+const canAd=()=>!!adCtl, ymd=d=>[d.getFullYear(),d.getMonth()+1,d.getDate()].join('-'), revCost=()=>30+5*G.lvl;
+const WH=[1,1.5,2,3,2,1.5,1], WC=['#8a5a3c','#1f8fff','#2f9e44','#f0372b','#2f9e44','#1f8fff','#8a5a3c']; let wh={on:0,p:0},phk=0;
 function winCard(){ G.mode='card'; wh={on:1,p:0}; $('wheel').innerHTML=WH.map((v,i)=>`<span style="background:${WC[i]}">×${v}</span>`).join('')+'<i></i>'; $('stars').innerHTML=[1,2,3].map(i=>i<=G.stars?'<b>★</b>':'★').join(''); $('take').classList.remove('hide'); $('dbl').classList.add('hide'); $('next').classList.add('hide'); show('win'); if(G.news) setTimeout(()=>toast(T().news(T().un[G.news])),500); }
 function overCard(){ G.mode='card'; phk=Math.random()*5|0; $('far').firstChild.style.width=far()+'%'; show('over'); }
 const far=()=>G.boss?Math.round(80+20*(1-G.boss.hp/G.boss.mx)):Math.round(80*G.D/(G.end-560));
@@ -570,7 +570,7 @@ function into(cn,n,x,y,fn){ const m=c; c=cn.getContext('2d'); c.save(); c.scale(
 function ups(){ $('ups').innerHTML=S.up.slice(0,4).map((u,i)=>`<button data-i="${i}" class="${can(i)?'can':''}"><canvas width="100" height="100"></canvas><span>${T().up[i]} ${u+1}</span><b>${fmt(COST(i))} <i class="coin"></i></b></button>`).join(''); document.querySelectorAll('#ups canvas').forEach((e,i)=>into(e,2.3,21.7,22,()=>icon(UIC[i],0,0))); }
 function upl(){ const t=T(); $('upl').innerHTML=S.up.map((u,i)=>{ const op=S.lvl>=OPEN[i], mx=u>=CAP[i]; return `<div class="up ${op?'':'no'}"><canvas width="120" height="120"></canvas><div><b>${t.un[i]}${op?' '+u:''}</b>${t.ud[i]}<br><em>${UV[i](u)}${mx?'':' → '+UV[i](u+1)}</em></div><button data-i="${i}" ${op&&!mx?'':'disabled'} class="${can(i)?'can':''}">${!op?t.lock(OPEN[i]):mx?t.max:fmt(COST(i))+' <i class="coin"></i>'}</button></div>`; }).join(''); document.querySelectorAll('#upl canvas').forEach((e,i)=>into(e,2.7,22,22,()=>icon(UIC[i],0,0))); }
 function lmap(){ const t=T(), ws=Math.max(10,world(S.lvl)+1); let h=''; for(let w=0;w<ws;w++){ h+=`<h3>${w+1}. ${t.wn[w%10]}</h3><div class="lv">`; for(let i=1;i<=10;i++){ const l=w*10+i, st=+(S.st[l-1]||0); h+=`<button data-l="${l}" ${l>S.lvl?'disabled':''} class="${l===cur?'cur':''}" style="background:${i===10?'#f0372b':TH[w%10].r[0]}">${l}<small>${l>S.lvl?'':'★'.repeat(st)||'·'}</small></button>`; } h+='</div>'; } $('lvls').innerHTML=h; }
-function coop(){ const u=S.up[11], n=Date.now(); if(!u){ S.coop=n; return; } const k=Math.floor(Math.min(10,Math.max(0,(n-(S.coop||n))/36e5))*u*15); if(!S.coop) S.coop=n; if(k<5) return; S.coop=n; S.coins+=k; save(); texts(); toast(T().coop(k)); }
+function coop(){ const u=S.up[11], n=Date.now(); if(!u){ S.coop=n; return; } const k=Math.floor(Math.min(8,Math.max(0,(n-(S.coop||n))/36e5))*u*5); if(!S.coop) S.coop=n; if(k<5) return; S.coop=n; S.coins+=k; save(); texts(); toast(T().coop(k)); }
 function shop(){ $('grid').innerHTML=SK.map((s,i)=>`<button data-i="${i}" class="${S.skin===i?'on':''}"><canvas width="160" height="160"></canvas>${S.own.includes(i)?(S.skin===i?'★':'✓'):`<span>${s.p} <i class="coin"></i></span>`}</button>`).join(''); document.querySelectorAll('#grid canvas').forEach((e,i)=>into(e,2.9,27.5,37,()=>hen(0,0,SK[i].h))); }
 </script>
 <script>
@@ -590,7 +590,7 @@ click('snd',()=>{ S.snd=S.snd?0:1; save(); texts(); });
 click('lang',()=>{ lang=S.lang=LG[(LG.indexOf(lang)+1)%4]; save(); texts(); });
 function revive(){ G.rvd=1; G.mode=G.boss?'boss':'run'; G.obj=G.obj.filter(o=>o.d-G.D>420||o.t==='m'); G.zns=[]; if(G.boss){ G.boss.at=2; G.boss.z=Math.max(G.boss.z,470); } show(''); G.n=0; setN(Math.max(10,G.peak*.6)); beep(400,.3,'sine',.2,1200); }
 click('revive',()=>{ if(adBusy) return; bank(1); if(S.coins>=revCost()){ S.coins-=revCost(); save(); revive(); } });
-click('gift',()=>{ const now=new Date(),d=ymd(now); if(S.giftDay===d) return canCoin()?coinAd():toast(T().gifted); const y=new Date(now); y.setDate(y.getDate()-1); S.streak=S.giftDay===ymd(y)?S.streak+1:1; const n=Math.min(20+S.streak*20,160)+S.lvl*5; S.giftDay=d; S.coins+=n; save(); texts(); toast(T().day(S.streak,n)); [523,784,1047].forEach((f,i)=>beep(f,.15,'square',.05,0,i*.08)); haptic('win'); burst(200,H*.45,'#ffcf24',50,420); });
+click('gift',()=>{ const now=new Date(),d=ymd(now); if(S.giftDay===d) return canCoin()?coinAd():toast(T().gifted); const y=new Date(now); y.setDate(y.getDate()-1); S.streak=S.giftDay===ymd(y)?S.streak+1:1; const n=Math.min(15+S.streak*10,85)+S.lvl*2; S.giftDay=d; S.coins+=n; save(); texts(); toast(T().day(S.streak,n)); [523,784,1047].forEach((f,i)=>beep(f,.15,'square',.05,0,i*.08)); haptic('win'); burst(200,H*.45,'#ffcf24',50,420); });
 click('share',()=>{ const s=T().sh(S.lvl), link=GAME_LINK||(tg?location.href.split('#')[0]:''); if(tg) tg.openTelegramLink('https://t.me/share/url?url='+encodeURIComponent(link)+'&text='+encodeURIComponent(s)); else if(navigator.clipboard) navigator.clipboard.writeText((s+' '+link).trim()).then(()=>toast(T().copied)).catch(()=>toast(s)); else toast(s); });
 for(const id of ['ups','upl']) $(id).addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b||b.disabled) return; wake(); const i=+b.dataset.i,k=COST(i); if(S.up[i]>=CAP[i]) return; if(i===11&&!S.up[11]) S.coop=Date.now(); if(S.coins<k){ beep(160,.15,'square',.05); return toast(T().poor(k-S.coins)); } S.coins-=k; S.up[i]++; save(); beep(523+i*60,.1,'square',.05); beep(880+i*60,.2,'square',.05,0,.08); haptic('medium'); if(i===0){ G.n+=2; army(); } const p=P(G.x,0); burst(p.x,p.y-20,'#ffcf24',16,240); texts(); });
 $('grid').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; const i=+b.dataset.i,s=SK[i]; wake(); if(!S.own.includes(i)){ if(S.coins<s.p){ beep(160,.15,'square',.05); return toast(T().poor(s.p-S.coins)); } S.coins-=s.p; S.own.push(i); beep(659,.1,'square',.05); beep(1047,.25,'square',.05,0,.1); haptic('win'); } S.skin=i; save(); sprites(); texts(); });
